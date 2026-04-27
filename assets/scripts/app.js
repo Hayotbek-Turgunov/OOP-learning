@@ -79,7 +79,7 @@ class ProductItem extends Component {
   addToCard() {
     App.addProductCart(this.product);
   }
-  s;
+
   render() {
     const prodEl = this.createRootElements("li", "product-item");
     prodEl.innerHTML = `
@@ -114,8 +114,8 @@ class ProductList extends Component {
     ),
   ];
 
-  constructor() {
-    super();
+  constructor(renderHookId) {
+    super(renderHookId);
   }
 
   render() {
@@ -128,17 +128,15 @@ class ProductList extends Component {
       const productItem = new ProductItem(prod, "prod-list");
       productItem.render();
     }
-    return prodList;
   }
 }
 
 class Shop {
   render() {
     App.cart.render();
-
-    const renderHook = document.getElementById("app");
-    const prodListEl = new ProductList().render();
-    renderHook.append(prodListEl);
+    this.cart = new ShoppingCart("app");
+    const prodListEl = new ProductList("app");
+    prodListEl.render();
   }
 }
 
