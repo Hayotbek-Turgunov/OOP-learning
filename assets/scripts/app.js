@@ -15,9 +15,12 @@ class ElementAttributes {
 }
 
 class Component {
-  constructor(renderHookId) {
+  constructor(renderHookId, shouldRender = true) {
     this.hookId = renderHookId;
+    if (shouldRender) this.render();
   }
+
+  render() {}
 
   createRootElements(tag, cssClasses, attributes) {
     const rootElement = document.createElement(tag);
@@ -36,11 +39,6 @@ class Component {
 
 class ShoppingCart extends Component {
   items = [];
-  totalOutput;
-
-  constructor(renderHookId) {
-    super(renderHookId);
-  }
 
   set cartItems(value) {
     this.items = value;
@@ -60,20 +58,32 @@ class ShoppingCart extends Component {
     this.cartItems = updatedItems;
   }
 
+  constructor(renderHookId) {
+    super(renderHookId, false);
+    this.orderProducts = () => {
+      console.log(this.items);
+      console.log("Ordering...");
+    };
+    this.render();
+  }
+
   render() {
     const cartEl = this.createRootElements("section", "cart");
     cartEl.innerHTML = `
        <h2>Total: \$0</h2>
        <button>Order now!</button>
     `;
+    const orderButton = cartEl.querySelector("button");
+    orderButton.addEventListener("click", this.orderProducts.bind(this));
     this.totalOutput = cartEl.querySelector("h2");
   }
 }
 
 class ProductItem extends Component {
   constructor(product, renderHookId) {
-    super(renderHookId);
+    super(renderHookId, false);
     this.product = product;
+    this.render();
   }
 
   addToCard() {
@@ -99,44 +109,57 @@ class ProductItem extends Component {
 }
 
 class ProductList extends Component {
-  products = [
-    new Product(
-      "A pillow",
-      "https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg",
-      "A soft pillow",
-      19.99,
-    ),
-    new Product(
-      "A Carpet",
-      "https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg",
-      "A carpet which you might",
-      89.99,
-    ),
-  ];
+  products = [];
 
   constructor(renderHookId) {
-    super(renderHookId);
+    super(renderHookId, false);
+    this.fetchProducts();
+  }
+
+  fetchProducts() {
+    this.products = [
+      new Product(
+        "A pillow",
+        "https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg",
+        "A soft pillow",
+        19.99,
+      ),
+      new Product(
+        "A Carpet",
+        "https://t4.ftcdn.net/jpg/02/01/78/01/360_F_201780104_hetXS26W8alnsbDKbpnr4sVizJfiO12w.jpg",
+        "A carpet which you might",
+        89.99,
+      ),
+    ];
+
+    this.render();
+  }
+
+  renderProducts() {
+    for (const prod of this.products) {
+      new ProductItem(prod, "prod-list");
+    }
   }
 
   render() {
-    const prodList = this.createRootElements("ul", "product-list", [
+    this.createRootElements("ul", "product-list", [
       new ElementAttributes("id", "prod-list"),
     ]);
-    prodList.id = "prod-list";
-    prodList.className = "product-list";
-    for (const prod of this.products) {
-      const productItem = new ProductItem(prod, "prod-list");
-      productItem.render();
+
+    if (this.products.length && this.products.length > 0) {
+      this.renderProducts();
     }
   }
 }
 
 class Shop {
+  constructor() {
+    this.render();
+  }
+
   render() {
-    App.cart.render();
     this.cart = new ShoppingCart("app");
-    const prodListEl = new ProductList("app");
-    prodListEl.render();
+    new ProductList("app");
   }
 }
 
@@ -144,13 +167,12 @@ class App {
   static cart;
 
   static init() {
-    App.cart = new ShoppingCart("app");
     const shop = new Shop();
-    shop.render();
+    App.cart = shop.cart;
   }
 
   static addProductCart(product) {
-    this.cart.addProduct(product);
+    App.cart.addProduct(product);
   }
 }
 
